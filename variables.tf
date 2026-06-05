@@ -3,17 +3,17 @@
 ###########################################
 
 variable "environment" {
-  type = string
+  type        = string
   description = "Environment where resources will be deployed"
 }
 
 variable "client" {
-  type = string
+  type        = string
   description = "Client name"
 }
 
 variable "project" {
-  type = string  
+  type        = string
   description = "Project name"
 }
 
@@ -23,17 +23,17 @@ variable "project" {
 
 variable "iam_config" {
   type = map(object({
-    functionality = string
-    application   = string
-    service       = string
-    path          = string
-    type          = string
-    identifiers   = list(string)
+    functionality       = string
+    application         = string
+    service             = string
+    path                = string
+    type                = string
+    identifiers         = list(string)
     assume_role_actions = optional(list(string), ["sts:AssumeRole"])
     principal_conditions = list(object({
-          test     = string
-          variable = string
-          values   = list(string)
+      test     = string
+      variable = string
+      values   = list(string)
     }))
     policies = list(object({
       policy_description = string
@@ -80,18 +80,18 @@ variable "iam_config" {
     - managed_policy_arns: (optional(list(string))) List of AWS managed policy ARNs to attach to the IAM role. For example: ["arn:aws:iam::aws:policy/service-role/AmazonECSTaskExecutionRolePolicy"]. Defaults to an empty list if not specified.
     - additional_tags: (optional(map(string))) Additional tags specific to this IAM role. Defaults to an empty map if not specified.
   EOF
-  
+
   validation {
     condition = alltrue([
-      for key, config in var.iam_config : 
+      for key, config in var.iam_config :
       length(config.functionality) > 0 && length(config.application) > 0 && length(config.service) > 0
     ])
     error_message = "Los campos functionality, application y service son obligatorios y no pueden estar vacíos."
   }
-  
+
   validation {
     condition = alltrue([
-      for key, config in var.iam_config : 
+      for key, config in var.iam_config :
       contains(["AWS", "Service", "Federated", "CanonicalUser", "*"], config.type)
     ])
     error_message = "El tipo de principal debe ser uno de: AWS, Service, Federated, CanonicalUser, *."

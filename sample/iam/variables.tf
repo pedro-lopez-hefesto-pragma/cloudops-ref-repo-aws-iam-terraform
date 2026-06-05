@@ -2,34 +2,29 @@
 ########## Common variables ###############
 ###########################################
 
-variable "profile" {
-  type = string
-  description = "Profile name containing the access credentials to deploy the infrastructure on AWS"
-}
-
 variable "common_tags" {
-    type = map(string)
-    description = "Common tags to be applied to the resources"
+  type        = map(string)
+  description = "Common tags to be applied to the resources"
 }
 
 variable "aws_region" {
-  type = string
+  type        = string
   description = "AWS region where resources will be deployed"
 }
 
 variable "environment" {
-  type = string
+  type        = string
   description = "Environment where resources will be deployed"
 }
 
 variable "client" {
-  type = string
+  type        = string
   description = "Client name"
 }
 
 variable "project" {
-  type = string  
-    description = "Project name"
+  type        = string
+  description = "Project name"
 }
 
 ###########################################
@@ -45,9 +40,9 @@ variable "iam_config" {
     type          = string
     identifiers   = list(string)
     principal_conditions = list(object({
-          test     = string
-          variable = string
-          values   = list(string)
+      test     = string
+      variable = string
+      values   = list(string)
     }))
     policies = list(object({
       policy_description = string

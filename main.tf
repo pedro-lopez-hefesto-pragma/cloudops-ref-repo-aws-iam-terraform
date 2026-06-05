@@ -5,13 +5,13 @@
 resource "aws_iam_role" "iam_role" {
   provider = aws.project
   for_each = var.iam_config
-  
+
   name               = join("-", [var.client, var.project, var.environment, "role", each.value.service, each.value.application, each.value.functionality])
   path               = each.value.path
   assume_role_policy = data.aws_iam_policy_document.assume_role[each.key].json
-  
+
   tags = merge(
-    { 
+    {
       Name           = join("-", [var.client, var.project, var.environment, "role", each.value.service, each.value.application, each.value.functionality])
       application_id = each.value.application
     },
@@ -20,7 +20,7 @@ resource "aws_iam_role" "iam_role" {
 }
 
 data "aws_iam_policy_document" "assume_role" {
-  provider = aws.project  
+  provider = aws.project
   for_each = var.iam_config
 
   statement {
@@ -41,18 +41,16 @@ data "aws_iam_policy_document" "assume_role" {
   }
 }
 
+###########################################
+######## Custom Policies (per policy) #####
+###########################################
+
 data "aws_iam_policy_document" "dynamic_policy" {
   provider = aws.project
-  for_each = {
-    for role_key, role in var.iam_config : 
-    role_key => role
-    if length(role.policies) > 0 && length(role.policies[0].policy_statements) > 0
-  }
-  
+  for_each = local.policy_map
+
   dynamic "statement" {
-    for_each = flatten([
-      for policy in each.value.policies : policy.policy_statements
-    ])
+    for_each = each.value.statements
     content {
       sid       = statement.value.sid
       actions   = statement.value.actions
@@ -73,37 +71,32 @@ data "aws_iam_policy_document" "dynamic_policy" {
 
 resource "aws_iam_policy" "policy" {
   provider = aws.project
-  for_each = {
-    for role_key, role in var.iam_config : 
-    role_key => role
-    if length(role.policies) > 0 && length(role.policies[0].policy_statements) > 0
-  }
-  
-  name        = join("-", [var.client, var.project, var.environment, "policy", each.value.service, each.value.application, each.value.functionality])
-  description = each.value.policies[0].policy_description
+  for_each = local.policy_map
+
+  name        = join("-", [var.client, var.project, var.environment, "policy", each.value.service, each.value.application, each.value.functionality, each.value.policy_idx])
+  description = each.value.description
   policy      = data.aws_iam_policy_document.dynamic_policy[each.key].json
-  
+
   tags = merge(
-    { 
-      Name = join("-", [var.client, var.project, var.environment, "policy", each.value.service, each.value.application, each.value.functionality])
+    {
+      Name = join("-", [var.client, var.project, var.environment, "policy", each.value.service, each.value.application, each.value.functionality, each.value.policy_idx])
     },
-    each.value.additional_tags
+    each.value.tags
   )
 }
 
 resource "aws_iam_role_policy_attachment" "attachment" {
   provider = aws.project
-  for_each = {
-    for role_key, role in var.iam_config : 
-    role_key => role
-    if length(role.policies) > 0 && length(role.policies[0].policy_statements) > 0
-  }
-  
-  role       = aws_iam_role.iam_role[each.key].name
+  for_each = local.policy_map
+
+  role       = aws_iam_role.iam_role[each.value.role_key].name
   policy_arn = aws_iam_policy.policy[each.key].arn
 }
 
-# Atachar Politicas Administradas AWS
+###########################################
+######## AWS Managed Policies #############
+###########################################
+
 resource "aws_iam_role_policy_attachment" "managed_policy_attachment" {
   provider = aws.project
   for_each = {

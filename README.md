@@ -10,10 +10,11 @@ Este módulo facilita la creación de los siguientes recursos en AWS:
 
 ### Características Especiales
 
-- **Instance Profile Automático**: Cuando se crea un rol con `service = "ec2"`, el módulo automáticamente crea un Instance Profile asociado. Esto es especialmente útil para:
-  - Nodos de EKS (requerido para Auto Mode)
-  - Instancias EC2 que necesitan asumir roles
-  - Auto Scaling Groups
+- **Múltiples Políticas por Rol**: El campo `policies` es una lista que permite definir N políticas por rol. Cada política genera un recurso `aws_iam_policy` independiente y se adjunta al rol automáticamente. Esto resuelve el límite de 6144 caracteres de AWS IAM Policy.
+
+- **Assume Role Actions Configurable**: El campo `assume_role_actions` permite personalizar las acciones del assume role policy. Por defecto es `["sts:AssumeRole"]`. Para EKS Auto Mode usar `["sts:AssumeRole", "sts:TagSession"]`.
+
+- **Managed Policies**: El campo `managed_policy_arns` permite adjuntar políticas administradas de AWS (ej: `AmazonECSTaskExecutionRolePolicy`) sin necesidad de crearlas manualmente.
 
 Consulta CHANGELOG.md para la lista de cambios de cada versión. *Recomendamos encarecidamente que en tu código fijes la versión exacta que estás utilizando para que tu infraestructura permanezca estable y actualices las versiones de manera sistemática para evitar sorpresas.*
 

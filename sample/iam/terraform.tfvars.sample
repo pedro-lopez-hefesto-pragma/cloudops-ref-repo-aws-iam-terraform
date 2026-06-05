@@ -8,13 +8,13 @@ environment = "dev"
 client      = "cliente01"
 project     = "proyecto01"
 common_tags = {
-  environment   = "dev"
-  project-name  = "proyecto01"
-  cost-center   = "xxx"
-  owner         = "xxx"
-  area          = "xxx"
-  provisioned   = "xxx"
-  datatype      = "xxx"
+  environment  = "dev"
+  project-name = "proyecto01"
+  cost-center  = "xxx"
+  owner        = "xxx"
+  area         = "xxx"
+  provisioned  = "xxx"
+  datatype     = "xxx"
 }
 
 ###########################################
@@ -22,6 +22,8 @@ common_tags = {
 ###########################################
 
 iam_config = {
+
+  # Ejemplo 1: Rol con UNA sola policy (retrocompatible)
   "ecs-app01-s3" = {
     functionality = "s3"
     application   = "app01"
@@ -32,19 +34,12 @@ iam_config = {
     principal_conditions = []
     policies = [
       {
-        policy_description = "Policy to allow access to S3 and DynamoDB"
+        policy_description = "Policy to allow access to S3"
         policy_statements = [
           {
             sid       = "AllowS3Access"
-            actions   = ["s3:ListBucket", "s3:GetObject"]
-            resources = ["*"]
-            effect    = "Allow"
-            condition = []
-          },
-          {
-            sid       = "AllowDynamoDBAccess"
-            actions   = ["dynamodb:GetItem", "dynamodb:Query", "dynamodb:PutItem"]
-            resources = ["*"]
+            actions   = ["s3:ListBucket", "s3:GetObject", "s3:PutObject"]
+            resources = ["arn:aws:s3:::my-bucket", "arn:aws:s3:::my-bucket/*"]
             effect    = "Allow"
             condition = []
           }
@@ -53,5 +48,102 @@ iam_config = {
     ]
     managed_policy_arns = []
     additional_tags     = {}
+  }
+
+  # Ejemplo 2: Rol con MULTIPLES policies (evita el limite de 6144 caracteres)
+  "bedrock-agent-runtime" = {
+    functionality = "runtime"
+    application   = "agent"
+    service       = "bedrock"
+    path          = "/service-role/"
+    type          = "Service"
+    identifiers   = ["bedrock.amazonaws.com"]
+    principal_conditions = []
+    policies = [
+      {
+        policy_description = "Bedrock model invocation permissions"
+        policy_statements = [
+          {
+            sid       = "AllowBedrockInvoke"
+            actions   = ["bedrock:InvokeModel", "bedrock:InvokeModelWithResponseStream"]
+            resources = ["arn:aws:bedrock:us-east-1::foundation-model/*"]
+            effect    = "Allow"
+            condition = []
+          },
+          {
+            sid       = "AllowBedrockAgent"
+            actions   = ["bedrock:InvokeAgent", "bedrock:GetAgent"]
+            resources = ["*"]
+            effect    = "Allow"
+            condition = []
+          }
+        ]
+      },
+      {
+        policy_description = "S3 knowledge base access"
+        policy_statements = [
+          {
+            sid       = "AllowS3KnowledgeBase"
+            actions   = ["s3:GetObject", "s3:ListBucket"]
+            resources = ["arn:aws:s3:::kb-bucket", "arn:aws:s3:::kb-bucket/*"]
+            effect    = "Allow"
+            condition = []
+          }
+        ]
+      },
+      {
+        policy_description = "OpenSearch Serverless access for vector store"
+        policy_statements = [
+          {
+            sid       = "AllowAOSS"
+            actions   = ["aoss:APIAccessAll"]
+            resources = ["arn:aws:aoss:us-east-1:123456789012:collection/*"]
+            effect    = "Allow"
+            condition = []
+          }
+        ]
+      }
+    ]
+    managed_policy_arns = []
+    additional_tags = {
+      team = "ai-platform"
+    }
+  }
+
+  # Ejemplo 3: Rol con policies custom + managed policies de AWS
+  "lambda-app02-processor" = {
+    functionality = "processor"
+    application   = "app02"
+    service       = "lambda"
+    path          = "/service-role/"
+    type          = "Service"
+    identifiers   = ["lambda.amazonaws.com"]
+    principal_conditions = []
+    policies = [
+      {
+        policy_description = "SQS and SNS access for event processing"
+        policy_statements = [
+          {
+            sid       = "AllowSQS"
+            actions   = ["sqs:ReceiveMessage", "sqs:DeleteMessage", "sqs:GetQueueAttributes"]
+            resources = ["arn:aws:sqs:us-east-1:123456789012:events-queue"]
+            effect    = "Allow"
+            condition = []
+          },
+          {
+            sid       = "AllowSNSPublish"
+            actions   = ["sns:Publish"]
+            resources = ["arn:aws:sns:us-east-1:123456789012:notifications"]
+            effect    = "Allow"
+            condition = []
+          }
+        ]
+      }
+    ]
+    managed_policy_arns = [
+      "arn:aws:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole",
+      "arn:aws:iam::aws:policy/service-role/AWSLambdaVPCAccessExecutionRole"
+    ]
+    additional_tags = {}
   }
 }
