@@ -5,8 +5,7 @@
 provider "aws" {
   alias   = "alias01" #Write alias manually
   region  = var.aws_region
-  #profile = var.profile #Write profile manually (on demand)
-  profile = "pra_chaptercloudops_lab"
+  profile = var.profile #Write profile manually (on demand)
 
   # assume_role {
   #   role_arn = "arn:aws:iam::ACCOUNT_NUMBER:role/ROLE_NAME" #Write account number and role name manually (on demand)
