@@ -103,6 +103,6 @@ variable "iam_config" {
     - description: (optional(string)) Description of the IAM role. Defaults to null.
     - max_session_duration: (optional(number)) Maximum session duration in seconds (3600 to 43200). Defaults to null (provider default).
     - inline_policies: (optional(map(string))) Inline policies: policy name (IAM name pattern, no slash) => JSON document with a Statement key. Defaults to an empty map.
-    - assume_role_policy_json: (optional(string)) Complete trust policy as JSON with a Statement key; replaces the generated one. identifiers and principal_conditions must be empty. Defaults to null.
+    - assume_role_policy_json: (optional(string)) Complete trust policy as JSON with a Statement key; replaces the generated one. identifiers and principal_conditions must be empty lists and assume_role_actions must be left undefined. Defaults to null.
   EOF
 }

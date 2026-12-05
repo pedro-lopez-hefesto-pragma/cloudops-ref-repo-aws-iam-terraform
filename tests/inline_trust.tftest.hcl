@@ -178,6 +178,33 @@ run "trust_json_with_identifiers_rejected" {
   expect_failures = [var.iam_config]
 }
 
+run "trust_json_with_custom_actions_rejected" {
+  command = plan
+
+  providers = {
+    aws.project = aws.project
+  }
+
+  variables {
+    iam_config = {
+      "r" = {
+        functionality           = "x"
+        application             = "y"
+        service                 = "lambda"
+        path                    = "/"
+        type                    = "Federated"
+        identifiers             = []
+        principal_conditions    = []
+        policies                = []
+        assume_role_actions     = ["sts:AssumeRoleWithWebIdentity"]
+        assume_role_policy_json = "{\"Version\":\"2012-10-17\",\"Statement\":[{\"Effect\":\"Allow\",\"Principal\":{\"AWS\":\"*\"},\"Action\":\"sts:*\"}]}"
+      }
+    }
+  }
+
+  expect_failures = [var.iam_config]
+}
+
 run "trust_json_empty_object_rejected" {
   command = plan
 

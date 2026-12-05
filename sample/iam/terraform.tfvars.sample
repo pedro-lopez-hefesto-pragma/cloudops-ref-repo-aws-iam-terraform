@@ -150,7 +150,7 @@ iam_config = {
   # Ejemplo 4: adopción de un rol existente (nombre exacto, description, duración
   # de sesión, inline policy y trust policy propio). Todos los campos son opcionales;
   # sin ellos el rol sigue la convención. Con assume_role_policy_json, identifiers y
-  # principal_conditions deben ir vacíos.
+  # principal_conditions deben ir vacíos y assume_role_actions sin definir.
   "legacy-signer" = {
     functionality        = "signer"
     application          = "app03"

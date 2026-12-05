@@ -33,14 +33,18 @@ locals {
     )
   }
 
-  # Flatten de inline policies: clave estable "<rol>/<policy>".
-  inline_policy_map = merge([
-    for role_key, role in var.iam_config : {
-      for policy_name, policy_json in role.inline_policies : "${role_key}/${policy_name}" => {
+  # Flatten de inline policies: clave estable "<rol>/<policy>". Una clave
+  # duplicada hace fallar el plan (Duplicate object key) en vez de descartarse.
+  inline_policy_flat = flatten([
+    for role_key, role in var.iam_config : [
+      for policy_name, policy_json in role.inline_policies : {
+        key         = "${role_key}/${policy_name}"
         role_key    = role_key
         policy_name = policy_name
         policy_json = policy_json
       }
-    }
-  ]...)
+    ]
+  ])
+
+  inline_policy_map = { for p in local.inline_policy_flat : p.key => p }
 }

@@ -87,8 +87,8 @@ variable "iam_config" {
     - name_override: (optional(string)) Exact physical name of the IAM role. If null (default), the name is built as <client>-<project>-<environment>-role-<service>-<application>-<functionality>.
     - description: (optional(string)) Description of the IAM role. Defaults to null (no description is set).
     - max_session_duration: (optional(number)) Maximum session duration in seconds (3600 to 43200). Defaults to null (provider default, 3600). Must be a whole number.
-    - inline_policies: (optional(map(string))) Inline policies to embed in the role (aws_iam_role_policy). The key is the policy name (1 to 128 characters of [A-Za-z0-9_+=,.@-], no slash) and the value is the policy document as a JSON string with a Statement key. Defaults to an empty map. Meant to adopt existing roles that already carry inline policies; prefer `policies` (managed policies) for new roles. Inline policies are not exclusive: those the role already has and are not listed here are not managed (nor deleted) by the module.
-    - assume_role_policy_json: (optional(string)) Complete trust policy document as a JSON string with a Statement key. If set, it replaces the one generated from type, identifiers, assume_role_actions and principal_conditions. `type` is still required by the object type and is ignored; `identifiers` and `principal_conditions` must be empty lists, otherwise the validation fails (so a security condition is never silently dropped). The module no longer guarantees the trust policy of that role: its security review is up to the consumer. Defaults to null.
+    - inline_policies: (optional(map(string))) Inline policies to embed in the role (aws_iam_role_policy). The key is the policy name (1 to 128 characters of [A-Za-z0-9_+=,.@-], no slash) and the value is the policy document as a JSON string with a Statement key. Defaults to an empty map. Meant to adopt existing roles that already carry inline policies; prefer `policies` (managed policies) for new roles. Inline policies are not exclusive: those the role already has and are not listed here are not managed (nor deleted) by the module, but removing an entry from this map deletes that policy from the role in AWS.
+    - assume_role_policy_json: (optional(string)) Complete trust policy document as a JSON string with a Statement key. If set, it replaces the one generated from type, identifiers, assume_role_actions and principal_conditions. `type` is still required by the object type and is ignored; `identifiers` and `principal_conditions` must be empty lists and `assume_role_actions` must be left undefined, otherwise the validation fails (so a field written by the consumer is never silently dropped). The module no longer guarantees the trust policy of that role: its security review is up to the consumer. Defaults to null.
   EOF
 
   validation {
@@ -135,20 +135,19 @@ variable "iam_config" {
   }
 
   validation {
+    condition = alltrue([
+      for key, config in var.iam_config :
+      config.assume_role_policy_json == null ? true : (config.assume_role_actions == null ? true : toset(config.assume_role_actions) == toset(["sts:AssumeRole"]))
+    ])
+    error_message = "Con assume_role_policy_json, assume_role_actions no se aplica: dejalo sin definir (las acciones se toman del JSON)."
+  }
+
+  validation {
     condition = alltrue(flatten([
       for key, config in var.iam_config : [
         for name, doc in config.inline_policies : can(regex("^[\\w+=,.@-]{1,128}$", name)) && can(jsondecode(doc).Statement)
       ]
     ]))
     error_message = "Cada inline policy debe tener un nombre válido para IAM ([A-Za-z0-9_+=,.@-], 1 a 128 caracteres, sin barra) y un documento JSON con la clave Statement."
-  }
-
-  validation {
-    condition = length(flatten([
-      for key, config in var.iam_config : [for name, doc in config.inline_policies : "${key}/${name}"]
-      ])) == length(distinct(flatten([
-        for key, config in var.iam_config : [for name, doc in config.inline_policies : "${key}/${name}"]
-    ])))
-    error_message = "La clave <rol>/<policy> de las inline policies debe ser única: dos inline policies no pueden resolver a la misma clave."
   }
 }
