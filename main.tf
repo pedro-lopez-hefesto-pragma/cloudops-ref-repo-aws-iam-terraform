@@ -10,7 +10,7 @@ resource "aws_iam_role" "iam_role" {
   description          = each.value.description
   path                 = each.value.path
   max_session_duration = each.value.max_session_duration
-  assume_role_policy   = data.aws_iam_policy_document.assume_role[each.key].json
+  assume_role_policy   = each.value.assume_role_policy_json != null ? each.value.assume_role_policy_json : data.aws_iam_policy_document.assume_role[each.key].json
 
   tags = merge(
     {
@@ -114,4 +114,17 @@ resource "aws_iam_role_policy_attachment" "managed_policy_attachment" {
 
   role       = aws_iam_role.iam_role[each.value.role_key].name
   policy_arn = each.value.policy_arn
+}
+
+###########################################
+############ Inline Policies ##############
+###########################################
+
+resource "aws_iam_role_policy" "inline" {
+  provider = aws.project
+  for_each = local.inline_policy_map
+
+  name   = each.value.policy_name
+  role   = aws_iam_role.iam_role[each.value.role_key].name
+  policy = each.value.policy_json
 }

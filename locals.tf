@@ -32,4 +32,15 @@ locals {
       join("-", [var.client, var.project, var.environment, "role", role.service, role.application, role.functionality])
     )
   }
+
+  # Flatten de inline policies: clave estable "<rol>/<policy>".
+  inline_policy_map = merge([
+    for role_key, role in var.iam_config : {
+      for policy_name, policy_json in role.inline_policies : "${role_key}/${policy_name}" => {
+        role_key    = role_key
+        policy_name = policy_name
+        policy_json = policy_json
+      }
+    }
+  ]...)
 }

@@ -49,11 +49,13 @@ variable "iam_config" {
         }))
       }))
     }))
-    managed_policy_arns  = optional(list(string), [])
-    additional_tags      = optional(map(string), {})
-    name_override        = optional(string)
-    description          = optional(string)
-    max_session_duration = optional(number)
+    managed_policy_arns     = optional(list(string), [])
+    additional_tags         = optional(map(string), {})
+    name_override           = optional(string)
+    description             = optional(string)
+    max_session_duration    = optional(number)
+    inline_policies         = optional(map(string), {})
+    assume_role_policy_json = optional(string)
   }))
   description = <<EOF
     Map of IAM roles to create. The key is a unique identifier for the role.
@@ -85,6 +87,8 @@ variable "iam_config" {
     - name_override: (optional(string)) Exact physical name of the IAM role. If null (default), the name is built as <client>-<project>-<environment>-role-<service>-<application>-<functionality>.
     - description: (optional(string)) Description of the IAM role. Defaults to null (no description is set).
     - max_session_duration: (optional(number)) Maximum session duration in seconds (3600 to 43200). Defaults to null (provider default, 3600). Must be a whole number.
+    - inline_policies: (optional(map(string))) Inline policies to embed in the role (aws_iam_role_policy). The key is the policy name (1 to 128 characters of [A-Za-z0-9_+=,.@-], no slash) and the value is the policy document as a JSON string with a Statement key. Defaults to an empty map. Meant to adopt existing roles that already carry inline policies; prefer `policies` (managed policies) for new roles. Inline policies are not exclusive: those the role already has and are not listed here are not managed (nor deleted) by the module.
+    - assume_role_policy_json: (optional(string)) Complete trust policy document as a JSON string with a Statement key. If set, it replaces the one generated from type, identifiers, assume_role_actions and principal_conditions. `type` is still required by the object type and is ignored; `identifiers` and `principal_conditions` must be empty lists, otherwise the validation fails (so a security condition is never silently dropped). The module no longer guarantees the trust policy of that role: its security review is up to the consumer. Defaults to null.
   EOF
 
   validation {
@@ -109,5 +113,42 @@ variable "iam_config" {
       config.max_session_duration == null ? true : (config.max_session_duration >= 3600 && config.max_session_duration <= 43200 && floor(config.max_session_duration) == config.max_session_duration)
     ])
     error_message = "max_session_duration debe ser un número entero entre 3600 y 43200 segundos."
+  }
+
+  validation {
+    condition = alltrue([
+      for key, config in var.iam_config :
+      config.assume_role_policy_json == null ? true : can(jsondecode(config.assume_role_policy_json).Statement)
+    ])
+    error_message = "assume_role_policy_json debe ser un documento JSON de política con la clave Statement."
+  }
+
+  validation {
+    condition = alltrue([
+      for key, config in var.iam_config :
+      config.assume_role_policy_json == null ? true : (
+        (config.principal_conditions == null ? true : length(config.principal_conditions) == 0) &&
+        (config.identifiers == null ? true : length(config.identifiers) == 0)
+      )
+    ])
+    error_message = "Con assume_role_policy_json, principal_conditions e identifiers deben ser listas vacías: el trust policy se toma completo del JSON y esos campos no se aplicarían."
+  }
+
+  validation {
+    condition = alltrue(flatten([
+      for key, config in var.iam_config : [
+        for name, doc in config.inline_policies : can(regex("^[\\w+=,.@-]{1,128}$", name)) && can(jsondecode(doc).Statement)
+      ]
+    ]))
+    error_message = "Cada inline policy debe tener un nombre válido para IAM ([A-Za-z0-9_+=,.@-], 1 a 128 caracteres, sin barra) y un documento JSON con la clave Statement."
+  }
+
+  validation {
+    condition = length(flatten([
+      for key, config in var.iam_config : [for name, doc in config.inline_policies : "${key}/${name}"]
+      ])) == length(distinct(flatten([
+        for key, config in var.iam_config : [for name, doc in config.inline_policies : "${key}/${name}"]
+    ])))
+    error_message = "La clave <rol>/<policy> de las inline policies debe ser única: dos inline policies no pueden resolver a la misma clave."
   }
 }

@@ -5,6 +5,29 @@ Todos los cambios notables en este proyecto serán documentados en este archivo.
 El formato está basado en [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 y este proyecto adhiere a [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.2.0] - 2026-12-04
+
+Depende de v1.1.0 (`name_override`, `description` y `max_session_duration`).
+
+### Añadido
+- `inline_policies` (opcional) por rol: `map(string)` de nombre a documento JSON; crea `aws_iam_role_policy` con clave `<rol>/<policy>`
+- `assume_role_policy_json` (opcional) por rol: trust policy completa que reemplaza a la generada
+- `locals.tf`: `inline_policy_map`
+- Validaciones: `assume_role_policy_json` debe ser JSON con la clave `Statement` y no puede combinarse con `principal_conditions` ni `identifiers` no vacíos (el trust no descarta condiciones en silencio); el nombre de cada inline policy debe cumplir el patrón de IAM (sin `/`), su documento debe ser JSON con `Statement` y la clave `<rol>/<policy>` debe ser única
+- Pruebas (`tests/inline_trust.tftest.hcl`, `tests/unknown_trust/`): inline policies, trust propio, las guardas anteriores y plan con `assume_role_policy_json` desconocido hasta el apply
+- README: adopción de roles existentes (import) y advertencia sobre el trust policy propio
+
+### Compatibilidad
+- Retrocompatible: los dos atributos son opcionales con default neutro (`{}` y `null`) y las validaciones nuevas solo se evalúan sobre esos campos nuevos
+- El data source `assume_role` conserva `for_each = var.iam_config`, igual que en v1.0.1 (no cambian sus claves ni su comportamiento si `assume_role_policy_json` se conoce recién en el apply)
+- No cambian direcciones de recursos ni claves de `for_each` existentes, variables ni outputs existentes ni las versiones requeridas de Terraform/provider
+
+### Nota
+- Las inline policies están pensadas para adoptar roles existentes; para roles nuevos se recomienda `policies` (policies gestionadas). No son exclusivas: las que el rol ya tenga y no estén en `inline_policies` no se gestionan ni se borran
+- Con `assume_role_policy_json` el módulo deja de garantizar el trust policy del rol: su revisión de seguridad queda del lado del consumidor
+
+---
+
 ## [1.1.0] - 2026-12-04
 
 ### Añadido

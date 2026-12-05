@@ -1,5 +1,5 @@
-# Retrocompatibilidad: una configuración que NO usa name_override, description
-# ni max_session_duration debe producir
+# Retrocompatibilidad: una configuración que NO usa name_override, description,
+# max_session_duration, inline_policies ni assume_role_policy_json debe producir
 # exactamente los mismos recursos, claves de for_each y nombres físicos que v1.0.1.
 # Los valores esperados están escritos como literales a partir del código de v1.0.1.
 
@@ -122,6 +122,11 @@ run "same_resources_names_and_keys" {
   assert {
     condition     = jsonencode(data.aws_iam_policy_document.assume_role["lambda-a"].statement) == "[{\"actions\":[\"sts:AssumeRole\"],\"condition\":[],\"effect\":null,\"not_actions\":null,\"not_principals\":[],\"not_resources\":null,\"principals\":[{\"identifiers\":[\"lambda.amazonaws.com\"],\"type\":\"Service\"}],\"resources\":null,\"sid\":null}]"
     error_message = "Contenido del trust policy de lambda-a (acciones, principal, sin condiciones) distinto a v1.0.1"
+  }
+
+  assert {
+    condition     = length(aws_iam_role_policy.inline) == 0
+    error_message = "Sin inline_policies no debe crearse ningún aws_iam_role_policy"
   }
 
   assert {
